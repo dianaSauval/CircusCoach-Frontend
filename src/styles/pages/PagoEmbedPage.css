@@ -186,6 +186,123 @@
   height: 70vh;
 }
 
+/* =========================================================
+   PRECIOS Y RESUMEN DE DESCUENTOS
+========================================================= */
+
+.cart-discount-prices {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cart-discount-prices .precio-final {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.cart-discount-prices .precio-original {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.cart-item-info {
+  min-width: 0;
+}
+
+.nombre-descuento {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+/* Resumen general */
+
+.cart-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+/* Resumen cuando hay descuentos */
+
+.cart-summary-discounted {
+  background: rgba(104, 208, 189, 0.1);
+  border: 1px solid rgba(68, 131, 143, 0.25);
+
+  border-radius: 12px;
+  padding: 1.2rem;
+
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.cart-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+
+  gap: 1rem;
+
+  font-family: var(--font-texto);
+  color: var(--color-azul-profundo);
+
+  font-size: 1rem;
+}
+
+.cart-summary-savings {
+  color: var(--color-petroleo);
+  font-weight: 700;
+}
+
+.cart-summary-total {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.cart-summary-discounted .cart-summary-total {
+  border-top: 1px solid rgba(20, 50, 81, 0.15);
+  margin-top: 5px;
+  padding-top: 12px;
+}
+
+.cart-summary-total p {
+  margin: 0;
+}
+
+/* Sin descuentos, conservar el total a la derecha */
+
+.cart-summary:not(.cart-summary-discounted) .cart-summary-total {
+  justify-content: flex-end;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .precio-con-descuento {
+    align-items: center;
+  }
+
+  .cart-discount-prices {
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .cart-summary-discounted {
+    padding: 1rem;
+  }
+
+  .cart-summary-row {
+    font-size: 0.95rem;
+  }
+
+  .cart-summary-total {
+    font-size: 1.25rem;
+  }
+}
+
 @media (max-width: 768px) {
   .cart-item {
     flex-direction: column;

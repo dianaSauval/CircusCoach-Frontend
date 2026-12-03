@@ -1,22 +1,29 @@
 // pages/ShopPage.jsx
-// pages/ShopPage.jsx
+
 import { useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet";
 import { useLanguage } from "../context/LanguageContext";
 import translations from "../i18n/translations";
+
 import { getAllPhysicalProducts } from "../services/physicalProductService";
+import { getBooks } from "../services/bookService";
+import { getActiveDiscounts } from "../services/discountService";
+
 import LoadingSpinner from "../components/LoadingSpinner/LoadingSpinner";
 import EmptyState from "../components/EmptyState/EmptyState";
-import "../styles/pages/ShopPage.css";
-import { getBooks } from "../services/bookService";
+
 import { useCart } from "../context/CartContext";
+import getBookDiscount from "../utils/getBookDiscount";
 
 import ShopProductCard from "../components/shop/ShopProductCard";
 import ShopBookCard from "../components/shop/ShopBookCard";
 
+import "../styles/pages/ShopPage.css";
+
 export default function ShopPage() {
   const { language } = useLanguage();
   const { addToCart } = useCart();
+
   const t = translations.shop?.[language] || translations.shop?.es;
 
   const [products, setProducts] = useState([]);
@@ -25,10 +32,19 @@ export default function ShopPage() {
   const [books, setBooks] = useState([]);
   const [loadingBooks, setLoadingBooks] = useState(true);
 
+  const [discounts, setDiscounts] = useState([]);
+  const [loadingDiscounts, setLoadingDiscounts] = useState(true);
+
+  // =========================
+  // CARGAR LIBROS
+  // =========================
+
   const fetchBooks = async () => {
     try {
       setLoadingBooks(true);
+
       const data = await getBooks();
+
       setBooks(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("❌ Error getBooks:", err);
@@ -38,10 +54,16 @@ export default function ShopPage() {
     }
   };
 
+  // =========================
+  // CARGAR PRODUCTOS FÍSICOS
+  // =========================
+
   const fetchProducts = async () => {
     try {
       setLoading(true);
+
       const data = await getAllPhysicalProducts();
+
       setProducts(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("❌ Error getAllPhysicalProducts:", err);
@@ -51,18 +73,48 @@ export default function ShopPage() {
     }
   };
 
+  // =========================
+  // CARGAR BONOS ACTIVOS
+  // =========================
+
+  const fetchDiscounts = async () => {
+    try {
+      setLoadingDiscounts(true);
+
+      const data = await getActiveDiscounts();
+
+      console.log("🎁 Bonos activos recibidos:", data);
+
+      setDiscounts(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("❌ Error getActiveDiscounts:", err);
+      setDiscounts([]);
+    } finally {
+      setLoadingDiscounts(false);
+    }
+  };
+
   useEffect(() => {
     fetchProducts();
     fetchBooks();
+    fetchDiscounts();
   }, []);
 
+  // =========================
+  // AGREGAR LIBRO AL CARRITO
+  // =========================
+
   const handleAddBook = (book) => {
+    const pricing = getBookDiscount(book, discounts, language);
+
     addToCart({
       type: "book",
       id: book._id,
       title: book.title,
       image: book.coverImage?.url || "",
-      price: Number(book.price) || 0,
+
+      price: pricing.originalPrice,
+      discount: pricing.discount,
     });
   };
 
@@ -70,6 +122,7 @@ export default function ShopPage() {
 
   const seoTitle = useMemo(() => {
     const base = t?.title || "Tienda";
+
     return `${base} | CircusCoach`;
   }, [t]);
 
@@ -91,6 +144,7 @@ export default function ShopPage() {
       <section className="shop-books-wrap">
         <section className="shop-content shop-books">
           {/* HERO */}
+
           <section className="shop-hero">
             <h1 className="titulo-principal">{t?.title}</h1>
 
@@ -109,6 +163,7 @@ export default function ShopPage() {
           </section>
 
           {/* LIBROS */}
+
           <h2 className="titulo-principal shop-books-title">
             {t?.booksTitle || "Libros"}
           </h2>
@@ -117,7 +172,7 @@ export default function ShopPage() {
             {t?.booksSubtitle || "eBooks en PDF para ver online o descargar."}
           </p>
 
-          {loadingBooks ? (
+          {loadingBooks || loadingDiscounts ? (
             <div className="shop-loading">
               <LoadingSpinner />
 
@@ -137,14 +192,21 @@ export default function ShopPage() {
             </div>
           ) : (
             <div className="shop-grid">
-              {books.map((b) => (
-                <ShopBookCard
-                  key={b._id}
-                  book={b}
-                  t={t}
-                  onAddToCart={handleAddBook}
-                />
-              ))}
+              {books.map((book) => {
+                const pricing = getBookDiscount(book, discounts, language);
+                console.log("📚 Libro:", book);
+                console.log("🎁 Bonos disponibles:", discounts);
+                console.log("💰 Precio calculado:", pricing);
+                return (
+                  <ShopBookCard
+                    key={book._id}
+                    book={book}
+                    pricing={pricing}
+                    t={t}
+                    onAddToCart={handleAddBook}
+                  />
+                );
+              })}
             </div>
           )}
         </section>
@@ -160,6 +222,7 @@ export default function ShopPage() {
             {loading ? (
               <div className="shop-loading">
                 <LoadingSpinner />
+
                 <p className="texto">{t?.loading}</p>
               </div>
             ) : !hasProducts ? (

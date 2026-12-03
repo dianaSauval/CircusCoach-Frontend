@@ -1,13 +1,28 @@
-// ✅ CONTEXTO DE CARRITO (context/CartContext.js)
 // context/CartContext.js
+
 import { createContext, useContext, useEffect, useState } from "react";
+
+import { normalizeCartItem } from "../utils/cartPricing";
 
 const CartContext = createContext();
 
 export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState(() => {
-    const saved = localStorage.getItem("cart");
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem("cart");
+
+      if (!saved) return [];
+
+      const parsed = JSON.parse(saved);
+
+      if (!Array.isArray(parsed)) return [];
+
+      return parsed.map(normalizeCartItem).filter(Boolean);
+    } catch (error) {
+      console.error("Error al recuperar el carrito:", error);
+
+      return [];
+    }
   });
 
   useEffect(() => {
@@ -15,18 +30,30 @@ export const CartProvider = ({ children }) => {
   }, [cart]);
 
   const addToCart = (item) => {
-    setCart((prev) => [...prev, item]);
+    const normalizedItem = normalizeCartItem(item);
+
+    if (!normalizedItem) return;
+
+    setCart((prev) => [...prev, normalizedItem]);
   };
 
   const clearCart = () => {
     setCart([]);
-    localStorage.removeItem("cart"); // 🔥 esto evita que "reviva"
+    localStorage.removeItem("cart");
   };
 
   const cartCount = cart.length;
 
   return (
-    <CartContext.Provider value={{ cart, setCart, addToCart, clearCart, cartCount }}>
+    <CartContext.Provider
+      value={{
+        cart,
+        setCart,
+        addToCart,
+        clearCart,
+        cartCount,
+      }}
+    >
       {children}
     </CartContext.Provider>
   );
