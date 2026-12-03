@@ -16,12 +16,27 @@ export const crearSesionStripe = async (items) => {
 
 // Crear PaymentIntent (Payment Element)
 export const crearPaymentIntent = async ({ items, language }) => {
-  const res = await api.post("/stripe/crear-payment-intent", { items, language });
+  const res = await api.post("/stripe/crear-payment-intent", {
+    items,
+    language,
+  });
   return res.data; // { clientSecret }
 };
 
 // Confirmar compra con PaymentIntent (Elements)
 export const confirmarCompraConPaymentIntent = async (paymentIntentId) => {
-  const res = await api.post("/stripe/confirmar-compra-payment-intent", { paymentIntentId });
+  const res = await api.post("/stripe/confirmar-compra-payment-intent", {
+    paymentIntentId,
+  });
   return res.data; // { success, agregados, yaTenia }
+};
+
+// Consultar precios y descuentos actualizados del carrito
+export const calcularCarrito = async ({ items, language }) => {
+  const res = await api.post("/stripe/calcular-carrito", {
+    items,
+    language,
+  });
+
+  return res.data;
 };

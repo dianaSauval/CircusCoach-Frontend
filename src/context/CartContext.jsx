@@ -34,7 +34,26 @@ export const CartProvider = ({ children }) => {
 
     if (!normalizedItem) return;
 
-    setCart((prev) => [...prev, normalizedItem]);
+    setCart((prev) => {
+      const alreadyExists = prev.some(
+        (existingItem) =>
+          existingItem.type === normalizedItem.type &&
+          String(existingItem.id || existingItem._id) ===
+            String(normalizedItem.id || normalizedItem._id)
+      );
+
+      if (alreadyExists) {
+        return prev.map((existingItem) =>
+          existingItem.type === normalizedItem.type &&
+          String(existingItem.id || existingItem._id) ===
+            String(normalizedItem.id || normalizedItem._id)
+            ? normalizedItem
+            : existingItem
+        );
+      }
+
+      return [...prev, normalizedItem];
+    });
   };
 
   const clearCart = () => {

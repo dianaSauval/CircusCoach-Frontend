@@ -1,11 +1,17 @@
 // src/pages/PagoEmbedPage.jsx
 
+// src/pages/PagoEmbedPage.jsx
+
 import { useEffect, useState } from "react";
 import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 
 import CheckoutForm from "../components/CheckoutForm/CheckoutForm";
-import { crearPaymentIntent } from "../services/paymentService";
+
+import {
+  crearPaymentIntent,
+  calcularCarrito,
+} from "../services/paymentService";
 
 import { useCart } from "../context/CartContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -15,6 +21,7 @@ import translations from "../i18n/translations";
 
 import TermsCheckbox from "../components/common/TermsCheckbox/TermsCheckbox";
 import EmptyState from "../components/EmptyState/EmptyState";
+import LoadingSpinner from "../components/LoadingSpinner/LoadingSpinner";
 
 import "../styles/pages/PagoEmbedPage.css";
 
@@ -30,11 +37,13 @@ import {
   getCartItemId,
 } from "../utils/cartItemView";
 
-import { getCartItemPricing, getDiscountName } from "../utils/cartPricing";
-
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 
 const PagoEmbedPage = () => {
+  const [quote, setQuote] = useState(null);
+  const [quoteError, setQuoteError] = useState(null);
+  const [quoteRevision, setQuoteRevision] = useState(0);
+
   const [payment, setPayment] = useState(null);
   const [paymentError, setPaymentError] = useState(null);
 
@@ -60,94 +69,173 @@ const PagoEmbedPage = () => {
   const lang = localeMap[language] || "es-ES";
 
   // =========================
-  // TRADUCCIONES NUEVAS
+  // TRADUCCIONES
   // =========================
 
   const extraTranslations = {
     es: {
       subtotal: "Subtotal",
       discounts: "Descuentos aplicados",
-      paymentError: "No se pudo cargar el formulario de pago.",
+      checking: "Comprobando precios del carrito...",
+      quoteError: "No pudimos comprobar los precios.",
+      paymentError: "No se pudo preparar el pago.",
+      retry: "Volver a intentar",
+      freeOrder: "Este pedido es gratuito.",
+      minimum: "El importe mínimo de pago es de 0,50 €.",
     },
     en: {
       subtotal: "Subtotal",
       discounts: "Applied discounts",
-      paymentError: "The payment form could not be loaded.",
+      checking: "Checking cart prices...",
+      quoteError: "We could not verify the prices.",
+      paymentError: "The payment could not be prepared.",
+      retry: "Try again",
+      freeOrder: "This order is free.",
+      minimum: "The minimum payment amount is €0.50.",
     },
     fr: {
       subtotal: "Sous-total",
       discounts: "Réductions appliquées",
-      paymentError: "Impossible de charger le formulaire de paiement.",
+      checking: "Vérification des prix du panier...",
+      quoteError: "Impossible de vérifier les prix.",
+      paymentError: "Impossible de préparer le paiement.",
+      retry: "Réessayer",
+      freeOrder: "Cette commande est gratuite.",
+      minimum: "Le montant minimum est de 0,50 €.",
     },
   };
 
   const extra = extraTranslations[language] || extraTranslations.es;
 
   // =========================
-  // PRECIOS CENTRALIZADOS
+  // IDENTIFICAR CARRITO
   // =========================
 
-  const totals = cart.reduce(
-    (acc, item) => {
-      const pricing = getCartItemPricing(item);
-
-      acc.originalCents += Math.round(pricing.originalPrice * 100);
-
-      acc.finalCents += Math.round(pricing.finalPrice * 100);
-
-      return acc;
-    },
-    {
-      originalCents: 0,
-      finalCents: 0,
-    }
-  );
-
-  const subtotal = totals.originalCents / 100;
-  const totalPrice = totals.finalCents / 100;
-
-  const totalSavings = (totals.originalCents - totals.finalCents) / 100;
-
-  const hasDiscounts = totalSavings > 0;
-
-  // Identificar el carrito actual
   const cartKey = JSON.stringify({
-    cart,
+    items: cart.map((item) => ({
+      id: String(getCartItemId(item)),
+      type: item.type,
+    })),
     language,
+    revision: quoteRevision,
   });
 
-  // Evitar mostrar un PaymentIntent anterior
-  const clientSecret =
-    isAuthenticated && payment?.cartKey === cartKey
-      ? payment.clientSecret
-      : null;
+  const pricing = quote?.cartKey === cartKey ? quote.pricing : null;
 
-  const currentPaymentError = paymentError?.cartKey === cartKey;
+  const pricingError =
+    quoteError?.cartKey === cartKey ? quoteError.message : null;
 
   // =========================
-  // STRIPE PAYMENT INTENT
+  // CONSULTAR PRECIOS REALES
   // =========================
 
   useEffect(() => {
     let cancelled = false;
 
+    setQuote(null);
+    setQuoteError(null);
     setPayment(null);
     setPaymentError(null);
 
-    const obtenerClientSecret = async () => {
+    setTermsAccepted(false);
+    setPrivacyAccepted(false);
+
+    const request = JSON.parse(cartKey);
+
+    if (request.items.length === 0) return;
+
+    const fetchPricing = async () => {
       try {
-        const itemsParaPago = cart.map((item) => {
-          const pricing = getCartItemPricing(item);
-
-          return {
-            id: getCartItemId(item),
-            type: item.type,
-
-            price: pricing.finalPrice,
-
-            title: getCartItemTitle(item, language),
-          };
+        const res = await calcularCarrito({
+          items: request.items,
+          language: request.language,
         });
+
+        if (cancelled) return;
+
+        if (!res.success || !Array.isArray(res.items)) {
+          throw new Error("Respuesta de precios inválida");
+        }
+
+        setQuote({
+          cartKey,
+          pricing: res,
+        });
+      } catch (err) {
+        if (cancelled) return;
+
+        console.error("Error al comprobar precios:", err);
+
+        setQuoteError({
+          cartKey,
+          message: err.response?.data?.error || true,
+        });
+      }
+    };
+
+    fetchPricing();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [cartKey]);
+
+  // =========================
+  // TOTALES DEL BACKEND
+  // =========================
+
+  const subtotal = pricing?.subtotal ?? 0;
+  const totalPrice = pricing?.total ?? 0;
+  const totalSavings = pricing?.savings ?? 0;
+
+  const hasDiscounts = totalSavings > 0;
+  const isFreeOrder = pricing?.totalCents === 0;
+
+  const belowMinimum =
+    pricing && pricing.totalCents > 0 && pricing.totalCents < 50;
+
+  const paymentKey = JSON.stringify({
+    cartKey,
+    items: pricing?.items || [],
+  });
+
+  const clientSecret =
+    isAuthenticated && payment?.paymentKey === paymentKey
+      ? payment.clientSecret
+      : null;
+
+  const currentPaymentError = paymentError?.paymentKey === paymentKey;
+
+  // =========================
+  // PREPARAR PAGO
+  // =========================
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const canPreparePayment =
+      isAuthenticated &&
+      termsAccepted &&
+      privacyAccepted &&
+      pricing &&
+      pricing.totalCents >= 50;
+
+    if (!canPreparePayment) return;
+
+    if (payment?.paymentKey === paymentKey) {
+      return;
+    }
+
+    setPaymentError(null);
+
+    const preparePayment = async () => {
+      try {
+        const itemsParaPago = pricing.items.map((item) => ({
+          id: item.id,
+          type: item.type,
+          price: item.price,
+          title: item.title,
+        }));
 
         const res = await crearPaymentIntent({
           items: itemsParaPago,
@@ -156,34 +244,54 @@ const PagoEmbedPage = () => {
 
         if (cancelled) return;
 
-        if (!res?.clientSecret) {
+        if (!res.clientSecret) {
           throw new Error("No se recibió clientSecret");
         }
 
         setPayment({
-          cartKey,
+          paymentKey,
           clientSecret: res.clientSecret,
         });
       } catch (err) {
         if (cancelled) return;
 
-        console.error("Error al obtener clientSecret:", err);
+        console.error("Error preparando pago:", err);
 
-        setPaymentError({ cartKey });
+        // Si un precio cambió, volver a consultar
+        if (
+          err.response?.status === 409 &&
+          err.response?.data?.code === "PRICE_CHANGED"
+        ) {
+          setPayment(null);
+
+          setQuoteRevision((prev) => prev + 1);
+
+          return;
+        }
+
+        setPaymentError({
+          paymentKey,
+        });
       }
     };
 
-    if (cart.length > 0 && isAuthenticated) {
-      obtenerClientSecret();
-    }
+    preparePayment();
 
     return () => {
       cancelled = true;
     };
-  }, [cart, cartKey, language, isAuthenticated]);
+  }, [
+    isAuthenticated,
+    termsAccepted,
+    privacyAccepted,
+    pricing,
+    paymentKey,
+    language,
+    payment,
+  ]);
 
   // =========================
-  // ACCIONES DEL CARRITO
+  // ACCIONES
   // =========================
 
   const handleRemoveItem = (indexToRemove) => {
@@ -194,14 +302,8 @@ const PagoEmbedPage = () => {
     clearCart();
   };
 
-  const appearance = {
-    theme: "stripe",
-  };
-
-  const options = {
-    clientSecret,
-    appearance,
-    locale: language || "es",
+  const handleRetry = () => {
+    setQuoteRevision((prev) => prev + 1);
   };
 
   const handleOpenTermsInline = () => {
@@ -215,6 +317,16 @@ const PagoEmbedPage = () => {
         });
       }
     }, 0);
+  };
+
+  const options = {
+    clientSecret,
+
+    appearance: {
+      theme: "stripe",
+    },
+
+    locale: language || "es",
   };
 
   // =========================
@@ -238,9 +350,7 @@ const PagoEmbedPage = () => {
       <div className="cart-page-container">
         <h1>{t.title}</h1>
 
-        {/* =========================
-            PRODUCTOS
-           ========================= */}
+        {/* PRODUCTOS */}
 
         <ul className="cart-list">
           {cart.map((item, index) => {
@@ -248,20 +358,20 @@ const PagoEmbedPage = () => {
 
             const image = getCartItemImage(item, language);
 
-            const pricing = getCartItemPricing(item);
-
-            const discountName = getDiscountName(
-              pricing.discount?.name,
-              language
+            // Buscar precio validado por el backend
+            const itemPricing = pricing?.items.find(
+              (product) =>
+                product.type === item.type &&
+                String(product.id) === String(getCartItemId(item))
             );
 
-            const discountLabel =
-              pricing.percentage > 0
-                ? `-${pricing.percentage}%`
-                : `-${formatPrice(pricing.savings, CURRENCY, lang)}`;
+            const hasDiscount = itemPricing?.savings > 0;
 
             return (
-              <li key={index} className="cart-item">
+              <li
+                key={`${item.type}-${getCartItemId(item)}-${index}`}
+                className="cart-item"
+              >
                 <img
                   src={image}
                   alt={title || "Producto"}
@@ -271,27 +381,42 @@ const PagoEmbedPage = () => {
                 <div className="cart-item-info">
                   <h3 className="titulo-principal">{title}</h3>
 
-                  {/* PRECIO CON DESCUENTO */}
+                  {itemPricing ? (
+                    hasDiscount ? (
+                      <div className="precio-con-descuento">
+                        <div className="cart-discount-prices">
+                          <span className="precio-final">
+                            {formatPrice(itemPricing.price, CURRENCY, lang)}
+                          </span>
 
-                  {pricing.hasDiscount ? (
-                    <div className="precio-con-descuento">
-                      <div className="cart-discount-prices">
-                        <span className="precio-final">
-                          {formatPrice(pricing.finalPrice, CURRENCY, lang)}
-                        </span>
+                          <span className="precio-original">
+                            {formatPrice(
+                              itemPricing.originalPrice,
+                              CURRENCY,
+                              lang
+                            )}
+                          </span>
+                        </div>
 
-                        <span className="precio-original">
-                          {formatPrice(pricing.originalPrice, CURRENCY, lang)}
+                        <span className="nombre-descuento">
+                          🎁 {itemPricing.discountName}{" "}
+                          {itemPricing.discountPercentage > 0
+                            ? `-${itemPricing.discountPercentage}%`
+                            : `-${formatPrice(
+                                itemPricing.savings,
+                                CURRENCY,
+                                lang
+                              )}`}
                         </span>
                       </div>
-
-                      <span className="nombre-descuento">
-                        🎁 {discountName} {discountLabel}
-                      </span>
-                    </div>
+                    ) : (
+                      <p className="precio-normal">
+                        {formatPrice(itemPricing.price, CURRENCY, lang)}
+                      </p>
+                    )
                   ) : (
-                    <p className="precio-normal">
-                      {formatPrice(pricing.originalPrice, CURRENCY, lang)}
+                    <p className="cart-checking-price">
+                      {pricingError ? extra.quoteError : extra.checking}
                     </p>
                   )}
 
@@ -308,41 +433,77 @@ const PagoEmbedPage = () => {
           })}
         </ul>
 
-        {/* =========================
-            RESUMEN DEL CARRITO
-           ========================= */}
+        {/* COMPROBACIÓN DE PRECIOS */}
 
-        <div
-          className={`cart-summary ${
-            hasDiscounts ? "cart-summary-discounted" : ""
-          }`}
-        >
-          {hasDiscounts && (
-            <>
-              <div className="cart-summary-row">
-                <span>{t.subtotal || extra.subtotal}</span>
+        {!pricing && !pricingError && (
+          <div className="cart-pricing-loading">
+            <LoadingSpinner />
 
-                <span>{formatPrice(subtotal, CURRENCY, lang)}</span>
-              </div>
-
-              <div className="cart-summary-row cart-summary-savings">
-                <span>{t.discounts || extra.discounts}</span>
-
-                <span>-{formatPrice(totalSavings, CURRENCY, lang)}</span>
-              </div>
-            </>
-          )}
-
-          <div className="cart-summary-row cart-summary-total">
-            <p className="label-formulario">{t.total || "Total"}:</p>
-
-            <p className="texto">{formatPrice(totalPrice, CURRENCY, lang)}</p>
+            <p>{extra.checking}</p>
           </div>
+        )}
+
+        {pricingError && (
+          <div className="cart-pricing-error">
+            <p>{extra.quoteError}</p>
+
+            {typeof pricingError === "string" && <p>{pricingError}</p>}
+
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={handleRetry}
+            >
+              {extra.retry}
+            </button>
+          </div>
+        )}
+
+        {/* RESUMEN */}
+
+        {pricing && (
+          <div
+            className={`cart-summary ${
+              hasDiscounts ? "cart-summary-discounted" : ""
+            }`}
+          >
+            {hasDiscounts && (
+              <>
+                <div className="cart-summary-row">
+                  <span>{t.subtotal || extra.subtotal}</span>
+
+                  <span>{formatPrice(subtotal, CURRENCY, lang)}</span>
+                </div>
+
+                <div className="cart-summary-row cart-summary-savings">
+                  <span>{t.discounts || extra.discounts}</span>
+
+                  <span>-{formatPrice(totalSavings, CURRENCY, lang)}</span>
+                </div>
+              </>
+            )}
+
+            <div className="cart-summary-row cart-summary-total">
+              <p className="label-formulario">{t.total || "Total"}:</p>
+
+              <p className="texto">{formatPrice(totalPrice, CURRENCY, lang)}</p>
+            </div>
+          </div>
+        )}
+
+        {/* VACIAR CARRITO */}
+
+        <div className="cart-buttons">
+          <button
+            type="button"
+            onClick={handleClearCart}
+            className="boton-secundario"
+          >
+            {t.clear || "Vaciar carrito"}
+          </button>
         </div>
 
-        {/* =========================
-            AUTENTICACIÓN
-           ========================= */}
+        {/* AUTENTICACIÓN */}
 
         {!isAuthenticated ? (
           <EmptyState
@@ -358,61 +519,63 @@ const PagoEmbedPage = () => {
             </Link>
           </EmptyState>
         ) : (
-          <>
-            {/* TÉRMINOS Y PRIVACIDAD */}
+          pricing && (
+            <>
+              <TermsCheckbox
+                checkedTerms={termsAccepted}
+                onChangeTerms={(e) => setTermsAccepted(e.target.checked)}
+                checkedPrivacy={privacyAccepted}
+                onChangePrivacy={(e) => setPrivacyAccepted(e.target.checked)}
+                language={language}
+                onOpenTermsModal={handleOpenTermsInline}
+                termsUrl="/terminos"
+                privacyUrl="/privacidad"
+              />
 
-            <TermsCheckbox
-              checkedTerms={termsAccepted}
-              onChangeTerms={(e) => setTermsAccepted(e.target.checked)}
-              checkedPrivacy={privacyAccepted}
-              onChangePrivacy={(e) => setPrivacyAccepted(e.target.checked)}
-              language={language}
-              onOpenTermsModal={handleOpenTermsInline}
-              termsUrl="/terminos"
-              privacyUrl="/privacidad"
-            />
-
-            {(!termsAccepted || !privacyAccepted) && (
-              <p className="terms-warning">
-                {t.acceptTermsWarning ||
-                  "Debes aceptar los términos y la privacidad para continuar."}
-              </p>
-            )}
-
-            <div className="cart-buttons">
-              <button
-                type="button"
-                onClick={handleClearCart}
-                className="boton-secundario"
-              >
-                {t.clear || "Vaciar carrito"}
-              </button>
-            </div>
-
-            {/* =========================
-                FORMULARIO DE PAGO
-               ========================= */}
-
-            <div className="payment-form-section">
-              {currentPaymentError ? (
-                <p className="terms-warning">{extra.paymentError}</p>
-              ) : (
-                !clientSecret && (
-                  <p>{t.loadingPayment || "Cargando formulario de pago..."}</p>
-                )
+              {(!termsAccepted || !privacyAccepted) && (
+                <p className="terms-warning">
+                  {t.acceptTermsWarning ||
+                    "Debes aceptar los términos y la privacidad para continuar."}
+                </p>
               )}
 
-              {clientSecret && termsAccepted && privacyAccepted && (
-                <Elements
-                  key={clientSecret}
-                  options={options}
-                  stripe={stripePromise}
-                >
-                  <CheckoutForm />
-                </Elements>
+              {/* PAGO */}
+
+              {termsAccepted && privacyAccepted && (
+                <div className="payment-form-section">
+                  {isFreeOrder ? (
+                    <p>{extra.freeOrder}</p>
+                  ) : belowMinimum ? (
+                    <p className="terms-warning">{extra.minimum}</p>
+                  ) : currentPaymentError ? (
+                    <>
+                      <p className="terms-warning">{extra.paymentError}</p>
+
+                      <button
+                        type="button"
+                        className="boton-secundario"
+                        onClick={handleRetry}
+                      >
+                        {extra.retry}
+                      </button>
+                    </>
+                  ) : !clientSecret ? (
+                    <p>
+                      {t.loadingPayment || "Cargando formulario de pago..."}
+                    </p>
+                  ) : (
+                    <Elements
+                      key={clientSecret}
+                      options={options}
+                      stripe={stripePromise}
+                    >
+                      <CheckoutForm />
+                    </Elements>
+                  )}
+                </div>
               )}
-            </div>
-          </>
+            </>
+          )
         )}
       </div>
     </>

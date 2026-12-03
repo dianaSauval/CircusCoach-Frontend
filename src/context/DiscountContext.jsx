@@ -1,30 +1,43 @@
+// context/DiscountContext.jsx
+
 import { createContext, useContext, useState, useEffect } from "react";
+
 import { getActiveDiscounts } from "../services/discountService";
 
 const DiscountContext = createContext();
 
 export const DiscountProvider = ({ children }) => {
-  const [activeDiscounts, setActiveDiscount] = useState(null);
+  const [activeDiscounts, setActiveDiscounts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchActiveDiscount = async () => {
+  const fetchActiveDiscounts = async () => {
     try {
+      setLoading(true);
+
       const res = await getActiveDiscounts();
-      setActiveDiscount(res); // res debería tener { name, percentage, expiresAt }
+
+      setActiveDiscounts(Array.isArray(res) ? res : []);
     } catch (err) {
-      console.error("No se pudo obtener el descuento activo:", err);
-      setActiveDiscount(null);
+      console.error("No se pudieron obtener los bonos activos:", err);
+
+      setActiveDiscounts([]);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchActiveDiscount();
+    fetchActiveDiscounts();
   }, []);
 
   return (
-    <DiscountContext.Provider value={{ activeDiscounts, loading, refreshDiscount: fetchActiveDiscount }}>
+    <DiscountContext.Provider
+      value={{
+        activeDiscounts,
+        loading,
+        refreshDiscount: fetchActiveDiscounts,
+      }}
+    >
       {children}
     </DiscountContext.Provider>
   );

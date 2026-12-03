@@ -10,6 +10,7 @@ import translations from "../i18n/translations";
 import EmptyState from "../components/EmptyState/EmptyState";
 import InternationalPriceCard from "../components/InternationalPriceCard/InternationalPriceCard";
 import LoadingSpinner from "../components/LoadingSpinner/LoadingSpinner";
+import findApplicableDiscount from "../utils/findApplicableDiscount";
 import slugify from "slugify";
 
 function FormationDetails() {
@@ -24,24 +25,32 @@ function FormationDetails() {
   const [idiomasDisponibles, setIdiomasDisponibles] = useState([]);
   const [bonoDeLaFormacion, setBonoDeLaFormacion] = useState(null);
 
-  
   // 🔎 Utilidad: detecta y arma la URL de embed para YouTube/Vimeo o deja una embed ya válida
   const getGenericEmbedUrl = (urlOrId) => {
-    
     if (!urlOrId) return null;
 
     // Si ya es un embed (player)
-    if (/^(https?:)?\/\/(www\.)?(youtube\.com|youtu\.be|player\.vimeo\.com)\//i.test(urlOrId)) {
+    if (
+      /^(https?:)?\/\/(www\.)?(youtube\.com|youtu\.be|player\.vimeo\.com)\//i.test(
+        urlOrId
+      )
+    ) {
       return toEmbed(urlOrId);
     }
 
     // YouTube ID o url normal
-    if (/^(https?:)?\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(urlOrId) || /^[a-zA-Z0-9_-]{11}$/.test(urlOrId)) {
+    if (
+      /^(https?:)?\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(urlOrId) ||
+      /^[a-zA-Z0-9_-]{11}$/.test(urlOrId)
+    ) {
       return getYoutubeEmbedUrl(urlOrId);
     }
 
     // Vimeo: url o id numérico
-    if (/^(https?:)?\/\/(www\.)?vimeo\.com\//i.test(urlOrId) || /^\d{6,}$/.test(urlOrId)) {
+    if (
+      /^(https?:)?\/\/(www\.)?vimeo\.com\//i.test(urlOrId) ||
+      /^\d{6,}$/.test(urlOrId)
+    ) {
       const id = extractVimeoId(urlOrId);
       return id ? `https://player.vimeo.com/video/${id}` : null;
     }
@@ -67,8 +76,6 @@ function FormationDetails() {
     return url; // player.vimeo u otros embeds ya válidos
   };
 
-
-
   const extractVimeoId = (val) => {
     if (!val) return null;
     if (/^\d+$/.test(val)) return val;
@@ -79,6 +86,8 @@ function FormationDetails() {
   useEffect(() => {
     const fetchFormation = async () => {
       setLoading(true);
+      setBonoDeLaFormacion(null);
+
       try {
         const data = await getFormationById(id, lang);
 
@@ -91,9 +100,14 @@ function FormationDetails() {
         setFormation(data);
         setIdiomaNoDisponible(false);
 
-        const generatedSlug = slugify(data.title?.[lang] || "", { lower: true });
+        const generatedSlug = slugify(data.title?.[lang] || "", {
+          lower: true,
+        });
         if (!slug || slug !== generatedSlug) {
-          console.log("🔁 Corrigiendo slug:", { slugActual: slug, slugCorrecto: generatedSlug });
+          console.log("🔁 Corrigiendo slug:", {
+            slugActual: slug,
+            slugCorrecto: generatedSlug,
+          });
           navigate(`/formaciones/${id}/${generatedSlug}`, { replace: true });
         }
 
@@ -103,17 +117,21 @@ function FormationDetails() {
         setIdiomasDisponibles(langs);
 
         const descuentos = await getActiveDiscounts();
-        const bonoAplicable = descuentos.find(
-          (d) =>
-            (d.type === "formation" || d.type === "both") &&
-            d.targetItems?.some((item) => item._id === data._id)
+
+        const bonoAplicable = findApplicableDiscount(
+          descuentos,
+          data._id,
+          "formation"
         );
-        setBonoDeLaFormacion(bonoAplicable || null);
+
+        setBonoDeLaFormacion(bonoAplicable);
       } catch (error) {
         console.error("❌ Error al obtener la formación:", error);
         if (error.response?.status === 403) {
           setIdiomaNoDisponible(true);
-          const langs = Object.entries(error.response.data?.availableLanguages || {})
+          const langs = Object.entries(
+            error.response.data?.availableLanguages || {}
+          )
             .filter(([_, visible]) => visible)
             .map(([idioma]) => idioma.toUpperCase());
           setIdiomasDisponibles(langs);
@@ -137,26 +155,25 @@ function FormationDetails() {
     return pick;
   }, [formation, lang]);
 
-    // añade params nice-to-have y fondo transparente al player de Vimeo
-const withVimeoParams = (url) => {
-  try {
-    const u = new URL(url, window.location.origin);
-    if (/player\.vimeo\.com\/video\//.test(u.href)) {
-      const p = u.searchParams;
-      // no pisamos si ya vienen definidos
-      if (!p.has("badge")) p.set("badge", "0");
-      if (!p.has("title")) p.set("title", "0");
-      if (!p.has("byline")) p.set("byline", "0");
-      if (!p.has("portrait")) p.set("portrait", "0");
-      if (!p.has("dnt")) p.set("dnt", "1");
-      if (!p.has("transparent")) p.set("transparent", "1"); // 👈 clave
-      u.search = p.toString();
-      return u.toString();
-    }
-  } catch {}
-  return url;
-};
-
+  // añade params nice-to-have y fondo transparente al player de Vimeo
+  const withVimeoParams = (url) => {
+    try {
+      const u = new URL(url, window.location.origin);
+      if (/player\.vimeo\.com\/video\//.test(u.href)) {
+        const p = u.searchParams;
+        // no pisamos si ya vienen definidos
+        if (!p.has("badge")) p.set("badge", "0");
+        if (!p.has("title")) p.set("title", "0");
+        if (!p.has("byline")) p.set("byline", "0");
+        if (!p.has("portrait")) p.set("portrait", "0");
+        if (!p.has("dnt")) p.set("dnt", "1");
+        if (!p.has("transparent")) p.set("transparent", "1"); // 👈 clave
+        u.search = p.toString();
+        return u.toString();
+      }
+    } catch {}
+    return url;
+  };
 
   const embedUrl = useMemo(() => {
     const url = withVimeoParams(getGenericEmbedUrl(rawVideo));
@@ -165,8 +182,6 @@ const withVimeoParams = (url) => {
     }
     return url;
   }, [rawVideo, formation]);
-
- 
 
   const handleDownload = (e) => {
     e.preventDefault();
@@ -182,7 +197,10 @@ const withVimeoParams = (url) => {
     return (
       <EmptyState
         title={`😢 ${tc.unavailableTitle}`}
-        subtitle={tc.unavailable.replace("{{lang}}", tc.languageNames[lang] || lang.toUpperCase())}
+        subtitle={tc.unavailable.replace(
+          "{{lang}}",
+          tc.languageNames[lang] || lang.toUpperCase()
+        )}
       />
     );
   }
@@ -194,7 +212,10 @@ const withVimeoParams = (url) => {
   return (
     <>
       {bonoDeLaFormacion && (
-        <DiscountBanner name={bonoDeLaFormacion.name} endDate={bonoDeLaFormacion.endDate} />
+        <DiscountBanner
+          name={bonoDeLaFormacion.name}
+          endDate={bonoDeLaFormacion.endDate}
+        />
       )}
 
       <div className="detalle-container">
@@ -207,7 +228,11 @@ const withVimeoParams = (url) => {
           {formation.pdf?.[lang] && (
             <>
               <p className="pdf-info-text">{tc.downloadInfo}</p>
-              <button type="button" className="descargar-button" onClick={handleDownload}>
+              <button
+                type="button"
+                className="descargar-button"
+                onClick={handleDownload}
+              >
                 {tc.downloadButton}
               </button>
             </>
@@ -239,11 +264,20 @@ const withVimeoParams = (url) => {
             />
           ) : (
             <img
-              src={formation.image?.[lang] || formation.image?.es || "/placeholder.png"}
-              alt={formation.title?.[lang] || formation.title?.es || "Formación"}
+              src={
+                formation.image?.[lang] ||
+                formation.image?.es ||
+                "/placeholder.png"
+              }
+              alt={
+                formation.title?.[lang] || formation.title?.es || "Formación"
+              }
               className="formation-detail-image"
               onError={(e) => {
-                console.error("🧨 Error cargando imagen de la formación:", e?.target?.src);
+                console.error(
+                  "🧨 Error cargando imagen de la formación:",
+                  e?.target?.src
+                );
               }}
             />
           )}
@@ -265,7 +299,11 @@ const withVimeoParams = (url) => {
         </div>
       </div>
 
-      <InternationalPriceCard isCourse={false} formation={formation} discount={bonoDeLaFormacion} />
+      <InternationalPriceCard
+        isCourse={false}
+        formation={formation}
+        discount={bonoDeLaFormacion}
+      />
     </>
   );
 }

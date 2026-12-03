@@ -11,6 +11,7 @@ import InternationalPriceCard from "../components/InternationalPriceCard/Interna
 import LoadingSpinner from "../components/LoadingSpinner/LoadingSpinner";
 import { getActiveDiscounts } from "../services/discountService";
 import DiscountBanner from "../components/common/DiscountBanner/DiscountBanner";
+import findApplicableDiscount from "../utils/findApplicableDiscount";
 
 // Normaliza booleans por si vienen como string
 const toBool = (v) => v === true || v === "true";
@@ -28,7 +29,6 @@ function CourseDetail() {
   const [loading, setLoading] = useState(true);
 
   // Normaliza booleans por si vienen como string
-  const toBool = (v) => v === true || v === "true";
 
   useEffect(() => {
     let cancelled = false;
@@ -62,24 +62,15 @@ function CourseDetail() {
 
         const descuentos = await getActiveDiscounts();
 
-        const matchById = (d, courseId) => {
-          const cid = String(courseId);
-          const inItems =
-            Array.isArray(d.targetItems) &&
-            d.targetItems.some((it) => String(it?._id) === cid);
-          const inIds =
-            Array.isArray(d.targetIds) &&
-            d.targetIds.some((id) => String(id) === cid);
-          return inItems || inIds;
-        };
+        if (cancelled) return;
 
-        const bonoAplicable = descuentos.find(
-          (d) =>
-            (d.type === "course" || d.type === "both" || d.type === "all") &&
-            matchById(d, data._id)
+        const bonoAplicable = findApplicableDiscount(
+          descuentos,
+          data._id,
+          "course"
         );
 
-        setBonoDelCurso(bonoAplicable || null);
+        setBonoDelCurso(bonoAplicable);
       } catch (err) {
         if (cancelled) return;
 
