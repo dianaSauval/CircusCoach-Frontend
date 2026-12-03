@@ -3,6 +3,7 @@ import "./CourseForm.css";
 import { getAllCourses } from "../../../services/courseService";
 import { getAllFormations } from "../../../services/formationService";
 import validateDiscountForm from "../../../utils/validations/validateDiscountForm";
+import { getAllBooksAdmin } from "../../../services/bookService";
 
 const LANGS = ["es", "en", "fr"];
 const emptyLang = { es: "", en: "", fr: "" };
@@ -43,6 +44,7 @@ const DiscountForm = ({ initialData = {}, onSave, onCancel }) => {
   const [errors, setErrors] = useState({});
   const [courses, setCourses] = useState([]);
   const [formations, setFormations] = useState([]);
+  const [books, setBooks] = useState([]);
 
   // Refs por idioma para name
   const nameRefs = {
@@ -58,22 +60,59 @@ const DiscountForm = ({ initialData = {}, onSave, onCancel }) => {
   useEffect(() => {
     const fetchItems = async () => {
       try {
-        if (formData.type === "course" || formData.type === "both") {
+        // CURSOS
+        if (
+          formData.type === "course" ||
+          formData.type === "both" ||
+          formData.type === "all"
+        ) {
           const resCourses = await getAllCourses();
           setCourses(resCourses);
-        } else setCourses([]);
+        } else {
+          setCourses([]);
+        }
 
-        if (formData.type === "formation" || formData.type === "both") {
+        // FORMACIONES
+        if (
+          formData.type === "formation" ||
+          formData.type === "both" ||
+          formData.type === "all"
+        ) {
           const resFormations = await getAllFormations();
           setFormations(resFormations);
-        } else setFormations([]);
+        } else {
+          setFormations([]);
+        }
+
+        // LIBROS
+        if (formData.type === "book" || formData.type === "all") {
+          const resBooks = await getAllBooksAdmin();
+          setBooks(resBooks);
+        } else {
+          setBooks([]);
+        }
       } catch (error) {
-        console.error("Error al cargar cursos/formaciones:", error);
+        console.error("Error al cargar productos del bono:", error);
       }
     };
 
     fetchItems();
   }, [formData.type]);
+
+  const handleTypeChange = (value) => {
+    setFormData((prev) => ({
+      ...prev,
+      type: value,
+      targetItems: [],
+    }));
+
+    setErrors((prev) => {
+      const updated = { ...prev };
+      delete updated.targetItems;
+      delete updated.type;
+      return updated;
+    });
+  };
 
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -131,10 +170,14 @@ const DiscountForm = ({ initialData = {}, onSave, onCancel }) => {
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
-      if (newErrors.name && nameRefs[activeLang]?.current) nameRefs[activeLang].current.focus();
-      else if (newErrors.percentage && percentageRef.current) percentageRef.current.focus();
-      else if (newErrors.startDate && startDateRef.current) startDateRef.current.focus();
-      else if (newErrors.endDate && endDateRef.current) endDateRef.current.focus();
+      if (newErrors.name && nameRefs[activeLang]?.current)
+        nameRefs[activeLang].current.focus();
+      else if (newErrors.percentage && percentageRef.current)
+        percentageRef.current.focus();
+      else if (newErrors.startDate && startDateRef.current)
+        startDateRef.current.focus();
+      else if (newErrors.endDate && endDateRef.current)
+        endDateRef.current.focus();
       return;
     }
 
@@ -176,8 +219,8 @@ const DiscountForm = ({ initialData = {}, onSave, onCancel }) => {
           activeLang === "es"
             ? "Ej: Promo Invierno"
             : activeLang === "en"
-            ? "E.g.: Winter promo"
-            : "Ex : Promo d'hiver"
+              ? "E.g.: Winter promo"
+              : "Ex : Promo d'hiver"
         }
         value={formData.name[activeLang]}
         onChange={(e) => handleLangChange("name", activeLang, e.target.value)}
@@ -193,11 +236,13 @@ const DiscountForm = ({ initialData = {}, onSave, onCancel }) => {
           activeLang === "es"
             ? "Detalle interno o público de la campaña"
             : activeLang === "en"
-            ? "Internal/public campaign details"
-            : "Détails internes/publics de la campagne"
+              ? "Internal/public campaign details"
+              : "Détails internes/publics de la campagne"
         }
         value={formData.description[activeLang]}
-        onChange={(e) => handleLangChange("description", activeLang, e.target.value)}
+        onChange={(e) =>
+          handleLangChange("description", activeLang, e.target.value)
+        }
       />
 
       {/* Descuentos */}
@@ -211,7 +256,9 @@ const DiscountForm = ({ initialData = {}, onSave, onCancel }) => {
         value={formData.percentage}
         onChange={(e) => handleChange("percentage", e.target.value)}
       />
-      {errors.percentage && <div className="field-error">{errors.percentage}</div>}
+      {errors.percentage && (
+        <div className="field-error">{errors.percentage}</div>
+      )}
 
       {/* Fechas */}
       <label className="label-formulario">📅 Fecha de inicio:</label>
@@ -221,7 +268,9 @@ const DiscountForm = ({ initialData = {}, onSave, onCancel }) => {
         value={formData.startDate}
         onChange={(e) => handleChange("startDate", e.target.value)}
       />
-      {errors.startDate && <div className="field-error">{errors.startDate}</div>}
+      {errors.startDate && (
+        <div className="field-error">{errors.startDate}</div>
+      )}
 
       <label className="label-formulario">📅 Fecha de fin:</label>
       <input
@@ -234,23 +283,38 @@ const DiscountForm = ({ initialData = {}, onSave, onCancel }) => {
 
       {/* Tipo */}
       <label className="label-formulario">🎯 Aplica a:</label>
-      <select value={formData.type} onChange={(e) => handleChange("type", e.target.value)}>
+      <select
+        value={formData.type}
+        onChange={(e) => handleTypeChange(e.target.value)}
+      >
         <option value="course">Cursos</option>
         <option value="formation">Formaciones</option>
-        <option value="both">Ambos</option>
+        <option value="book">Libros</option>
+        <option value="both">Cursos + Formaciones</option>
+        <option value="all">Todos</option>
       </select>
 
+      {errors.type && <div className="field-error">{errors.type}</div>}
+
       {/* Cursos */}
-      {(formData.type === "course" || formData.type === "both") && (
+      {(formData.type === "course" ||
+        formData.type === "both" ||
+        formData.type === "all") && (
         <>
           <label className="label-formulario">📚 Cursos:</label>
+
           <div className="checkbox-list">
             {courses.map((course) => {
               const label = course.title?.es || "Curso sin título";
-              const checked = formData.targetItems.some((it) => it._id === course._id);
+
+              const checked = formData.targetItems.some(
+                (it) => it._id === course._id
+              );
+
               return (
                 <label key={course._id}>
                   {label}
+
                   <input
                     type="checkbox"
                     checked={checked}
@@ -264,16 +328,24 @@ const DiscountForm = ({ initialData = {}, onSave, onCancel }) => {
       )}
 
       {/* Formaciones */}
-      {(formData.type === "formation" || formData.type === "both") && (
+      {(formData.type === "formation" ||
+        formData.type === "both" ||
+        formData.type === "all") && (
         <>
           <label className="label-formulario">🎓 Formaciones:</label>
+
           <div className="checkbox-list">
             {formations.map((formation) => {
               const label = formation.title?.es || "Formación sin título";
-              const checked = formData.targetItems.some((it) => it._id === formation._id);
+
+              const checked = formData.targetItems.some(
+                (it) => it._id === formation._id
+              );
+
               return (
                 <label key={formation._id}>
                   {label}
+
                   <input
                     type="checkbox"
                     checked={checked}
@@ -286,7 +358,45 @@ const DiscountForm = ({ initialData = {}, onSave, onCancel }) => {
         </>
       )}
 
-      {errors.targetItems && <div className="field-error">{errors.targetItems}</div>}
+      {/* Libros */}
+      {(formData.type === "book" || formData.type === "all") && (
+        <>
+          <label className="label-formulario">📖 Libros:</label>
+
+          <div className="checkbox-list">
+            {books.map((book) => {
+              const title = normalizeLangObj(book.title);
+
+              const label =
+                title[activeLang] ||
+                title.es ||
+                title.en ||
+                title.fr ||
+                "Libro sin título";
+
+              const checked = formData.targetItems.some(
+                (it) => it._id === book._id
+              );
+
+              return (
+                <label key={book._id}>
+                  {label}
+
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleTargetItem(book)}
+                  />
+                </label>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {errors.targetItems && (
+        <div className="field-error">{errors.targetItems}</div>
+      )}
 
       {/* Estado */}
       <label className="label-formulario">✔️ Estado:</label>

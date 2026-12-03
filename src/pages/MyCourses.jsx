@@ -81,7 +81,13 @@ function MyCourses() {
         const cursosActivos = [];
         const cursosExpirados = [];
 
-        for (const c of cursos) {
+        for (const c of cursos || []) {
+          // Ignorar cursos que ya no existen
+          if (!c?.courseId?._id) {
+            console.warn("Curso comprado no encontrado:", c);
+            continue;
+          }
+
           const data = {
             ...c.courseId,
             _id: c.courseId._id,
@@ -102,7 +108,13 @@ function MyCourses() {
         const formacionesActivas = [];
         const formacionesExpiradas = [];
 
-        for (const f of formaciones) {
+        for (const f of formaciones || []) {
+          // Ignorar formaciones que ya no existen
+          if (!f?.formationId?._id) {
+            console.warn("Formación comprada no encontrada:", f);
+            continue;
+          }
+
           const data = {
             ...f.formationId,
             _id: f.formationId._id,
@@ -121,15 +133,17 @@ function MyCourses() {
    📚 LIBROS
 ===================== */
         // los libros NO expiran (por ahora)
-        const librosActivos = (libros || []).map((l) => ({
-          ...l.bookId,
-          _id: l.bookId._id,
-          type: "book",
-          image: l.bookId.coverImage?.url || "",
-          title: l.bookId.title || "",
-          description: l.bookId.description || "",
-          price: Number(l.bookId.price) || 0,
-        }));
+        const librosActivos = (libros || [])
+          .filter((l) => l?.bookId?._id)
+          .map((l) => ({
+            ...l.bookId,
+            _id: l.bookId._id,
+            type: "book",
+            image: l.bookId.coverImage?.url || "",
+            title: l.bookId.title || "",
+            description: l.bookId.description || "",
+            price: Number(l.bookId.price) || 0,
+          }));
 
         setCourses(cursosActivos);
         setExpiredCourses(cursosExpirados);
@@ -149,7 +163,7 @@ function MyCourses() {
     // Normalizo el item al formato de carrito (id, title, image, price, type)
     const id = item._id;
     const yaEsta = cart.find(
-      (c) => (c.id || c._id) === id && c.type === item.type,
+      (c) => (c.id || c._id) === id && c.type === item.type
     );
     if (!yaEsta) {
       setCart([
@@ -158,7 +172,10 @@ function MyCourses() {
           type: item.type,
           id,
           title: item.title, // book: string | course/formation: obj multilang
-          image: typeof item.image === "string" ? item.image : (item.coverImage?.url || ""), // book usa coverImage
+          image:
+            typeof item.image === "string"
+              ? item.image
+              : item.coverImage?.url || "", // book usa coverImage
           price: Number(item.price) || 0,
         },
       ]);

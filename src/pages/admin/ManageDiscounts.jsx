@@ -218,8 +218,14 @@ const ManageDiscounts = () => {
                     {selected.type === "course"
                       ? "Cursos"
                       : selected.type === "formation"
-                      ? "Formaciones"
-                      : "Ambos"}
+                        ? "Formaciones"
+                        : selected.type === "book"
+                          ? "Libros"
+                          : selected.type === "both"
+                            ? "Cursos + Formaciones"
+                            : selected.type === "all"
+                              ? "Todos"
+                              : "—"}
                   </p>
 
                   <p>
@@ -227,8 +233,8 @@ const ManageDiscounts = () => {
                     {selected.percentage > 0
                       ? `${selected.percentage}%`
                       : selected.amount > 0
-                      ? `€${selected.amount}`
-                      : "Sin descuento"}
+                        ? `€${selected.amount}`
+                        : "Sin descuento"}
                   </p>
 
                   <p>

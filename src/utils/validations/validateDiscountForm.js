@@ -1,14 +1,16 @@
 export default function validateDiscountForm(formData) {
   const errors = {};
 
-  // ✅ Helper: al menos un idioma con contenido
+  const validTypes = ["course", "formation", "book", "both", "all"];
+
+  // Helper: al menos un idioma con contenido
   const hasAnyLang = (value) => {
     if (!value) return false;
 
-    // compatibilidad: si viene string viejo
-    if (typeof value === "string") return value.trim().length > 0;
+    if (typeof value === "string") {
+      return value.trim().length > 0;
+    }
 
-    // multilenguaje: {es,en,fr}
     if (typeof value === "object" && !Array.isArray(value)) {
       return Boolean(
         (value.es || "").trim() ||
@@ -20,47 +22,66 @@ export default function validateDiscountForm(formData) {
     return false;
   };
 
-  // 🔹 Nombre obligatorio (al menos en un idioma)
+  // Nombre obligatorio
   if (!hasAnyLang(formData.name)) {
     errors.name = "El nombre es obligatorio (al menos en un idioma)";
   }
 
-  // 🔹 Fechas requeridas
+  // Tipo de bono
+  if (!validTypes.includes(formData.type)) {
+    errors.type = "Debe seleccionar un tipo de bono válido";
+  }
+
+  // Fechas requeridas
   if (!formData.startDate) {
     errors.startDate = "La fecha de inicio es obligatoria";
   }
+
   if (!formData.endDate) {
     errors.endDate = "La fecha de fin es obligatoria";
   }
 
-  // 🔹 Fin debe ser posterior a inicio
+  // Validación de fechas
   if (formData.startDate && formData.endDate) {
     const start = new Date(formData.startDate);
     const end = new Date(formData.endDate);
+
+    if (Number.isNaN(start.getTime())) {
+      errors.startDate = "La fecha de inicio no es válida";
+    }
+
+    if (Number.isNaN(end.getTime())) {
+      errors.endDate = "La fecha de fin no es válida";
+    }
+
     if (end < start) {
-      errors.endDate = "La fecha de fin debe ser posterior a la de inicio";
+      errors.endDate = "La fecha de fin no puede ser anterior a la de inicio";
     }
   }
 
-  // 🔹 Descuento requerido (uno u otro, no negativos)
-  const percentage = parseFloat(formData.percentage) || 0;
-  const amount = parseFloat(formData.amount) || 0;
+  // Descuentos
+  const percentage = Number(formData.percentage || 0);
+  const amount = Number(formData.amount || 0);
 
-  if (percentage < 0) {
-    errors.percentage = "El porcentaje no puede ser negativo";
+  if (!Number.isFinite(percentage) || percentage < 0 || percentage > 100) {
+    errors.percentage = "El porcentaje debe estar entre 0 y 100";
   }
 
-  if (amount < 0) {
-    errors.amount = "El monto no puede ser negativo";
+  if (!Number.isFinite(amount) || amount < 0) {
+    errors.amount = "El monto debe ser un número positivo o cero";
   }
 
   if (percentage === 0 && amount === 0) {
     errors.percentage = "Debe ingresar al menos un descuento (% o monto)";
   }
 
-  // 🔹 Debe tener al menos un item objetivo
-  if (!formData.targetItems || formData.targetItems.length === 0) {
-    errors.targetItems = "Debe seleccionar al menos un curso o formación";
+  // Productos seleccionados
+  if (
+    !Array.isArray(formData.targetItems) ||
+    formData.targetItems.length === 0
+  ) {
+    errors.targetItems =
+      "Debe seleccionar al menos un curso, formación o libro";
   }
 
   return errors;

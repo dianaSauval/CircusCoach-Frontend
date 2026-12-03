@@ -9,6 +9,15 @@
   background-color: transparent;
 }
 
+.shop-books .shop-hero {
+  margin-bottom: clamp(32px, 5vw, 55px);
+}
+
+.shop-books-title {
+  margin-top: 0;
+  font-size: 1.8rem;
+}
+
 /* =========================
    BLOQUE CON FONDO (hero + físicos)
    Full-bleed real + overlay blancuzco suave
@@ -54,15 +63,10 @@
       rgba(104, 208, 189, 0.22),
       transparent 62%
     ),
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.40),
-      rgba(255, 255, 255, 0.56)
-    );
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.56));
 
- backdrop-filter: blur(4px);
--webkit-backdrop-filter: blur(4px);
-
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 /* Contenido centrado (tu ancho normal) */
@@ -100,7 +104,7 @@
   border-radius: 26px;
 
   border: 1px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.10);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.1);
 
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -133,12 +137,14 @@
 
 .shop-card {
   background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(20, 50, 81, 0.10);
+  border: 1px solid rgba(20, 50, 81, 0.1);
   border-radius: 22px;
   overflow: hidden;
 
-  box-shadow: 0 12px 28px rgba(20, 50, 81, 0.10);
-  transition: transform 0.28s ease, box-shadow 0.28s ease;
+  box-shadow: 0 12px 28px rgba(20, 50, 81, 0.1);
+  transition:
+    transform 0.28s ease,
+    box-shadow 0.28s ease;
 
   flex: 0 1 320px;
   max-width: 360px;
@@ -159,7 +165,7 @@
   background: linear-gradient(
     135deg,
     rgba(104, 208, 189, 0.18),
-    rgba(68, 131, 143, 0.10)
+    rgba(68, 131, 143, 0.1)
   );
 }
 
@@ -322,7 +328,7 @@
   /* ⬇️ mantenemos aire sin crear “brecha” blanca */
   padding: clamp(40px, 6vw, 90px) 0;
 
-  margin-top: 0;      /* ⬅️ importante */
+  margin-top: 0; /* ⬅️ importante */
   margin-bottom: 0;
 }
 
@@ -330,7 +336,6 @@
 .shop-books-wrap {
   margin-top: -1px; /* solapa 1px sobre la sección anterior */
 }
-
 
 /* Imagen de fondo */
 .shop-books-wrap::before {
@@ -352,7 +357,7 @@
   inset: 0;
   z-index: -1;
 
-  background: rgba(255, 255, 255, 0.50);
+  background: rgba(255, 255, 255, 0.5);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
 }
@@ -362,10 +367,9 @@
   padding: 0 clamp(16px, 2.5vw, 40px);
 }
 
-
 .shop-books {
   background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(20, 50, 81, 0.10);
+  border: 1px solid rgba(20, 50, 81, 0.1);
   border-radius: 26px;
   padding: clamp(16px, 2.4vw, 24px);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);

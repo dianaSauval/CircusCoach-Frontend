@@ -47,7 +47,7 @@
 .informationPresential {
   display: flex;
   flex-direction: column;
-  align-items: center; 
+  align-items: center;
   gap: 10px;
   margin-bottom: 20px;
   font-size: 1.1rem;
@@ -136,7 +136,39 @@
   font-style: italic;
 }
 
+/* =========================
+   DESCRIPCIÓN DE LIBROS - ADMIN
+========================= */
 
+.book-description-preview {
+  width: 100%;
+  margin: 20px 0;
+  text-align: left;
+  font-family: var(--font-texto);
+  color: var(--color-azul-profundo);
+  overflow-wrap: anywhere;
+}
+
+.book-description-preview p {
+  margin: 0 0 1.25rem;
+  font-size: 1.05rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  text-align: left;
+}
+
+.book-description-preview p:last-child {
+  margin-bottom: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .book-description-preview p {
+    font-size: 1rem;
+    line-height: 1.7;
+    margin-bottom: 1rem;
+  }
+}
 
 /* 🔹 Responsivo */
 @media (max-width: 768px) {

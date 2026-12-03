@@ -75,7 +75,8 @@ function CourseDetail() {
 
         const bonoAplicable = descuentos.find(
           (d) =>
-            (d.type === "course" || d.type === "both") && matchById(d, data._id)
+            (d.type === "course" || d.type === "both" || d.type === "all") &&
+            matchById(d, data._id)
         );
 
         setBonoDelCurso(bonoAplicable || null);

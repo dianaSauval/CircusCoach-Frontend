@@ -66,7 +66,7 @@ const ManageBooks = () => {
       const updated = await setBookVisibility(book._id, !book.visible);
 
       setBooks((prev) =>
-        prev.map((b) => (b._id === updated._id ? updated : b)),
+        prev.map((b) => (b._id === updated._id ? updated : b))
       );
 
       if (selected?._id === updated._id) setSelected(updated);
@@ -90,7 +90,7 @@ const ManageBooks = () => {
       setIsEditing(false);
 
       setBooks((prev) =>
-        prev.map((b) => (b._id === updated._id ? updated : b)),
+        prev.map((b) => (b._id === updated._id ? updated : b))
       );
       setSelected(updated);
     } catch (err) {
@@ -230,14 +230,20 @@ const ManageBooks = () => {
 
                 {/* Preview descripción */}
                 {selected.description && (
-                  <p className="texto">
-                    {typeof selected.description === "object"
+                  <div className="texto book-description-preview">
+                    {(typeof selected.description === "object"
                       ? selected.description?.es ||
                         selected.description?.en ||
                         selected.description?.fr ||
                         ""
-                      : selected.description}
-                  </p>
+                      : selected.description
+                    )
+                      .split(/\r?\n\s*\r?\n/)
+                      .filter((paragraph) => paragraph.trim())
+                      .map((paragraph, index) => (
+                        <p key={index}>{paragraph.trim()}</p>
+                      ))}
+                  </div>
                 )}
 
                 {/* Preview portada */}
@@ -316,7 +322,7 @@ const ManageBooks = () => {
                           window.open(
                             selected.pdf.url,
                             "_blank",
-                            "noopener,noreferrer",
+                            "noopener,noreferrer"
                           )
                         }
                       >

@@ -1,4 +1,5 @@
 // pages/ShopPage.jsx
+// pages/ShopPage.jsx
 import { useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet";
 import { useLanguage } from "../context/LanguageContext";
@@ -10,7 +11,6 @@ import "../styles/pages/ShopPage.css";
 import { getBooks } from "../services/bookService";
 import { useCart } from "../context/CartContext";
 
-// ✅ nuevos componentes
 import ShopProductCard from "../components/shop/ShopProductCard";
 import ShopBookCard from "../components/shop/ShopBookCard";
 
@@ -77,6 +77,7 @@ export default function ShopPage() {
     <main className="shop-page">
       <Helmet>
         <title>{seoTitle}</title>
+
         <meta
           name="description"
           content={(t?.intro || "").replace(/\n/g, " ").slice(0, 155)}
@@ -84,11 +85,12 @@ export default function ShopPage() {
       </Helmet>
 
       {/* =========================
-          🛍️ BLOQUE CON FONDO:
-          Hero + Productos físicos
+          📚 HERO + LIBROS
          ========================= */}
-      <section className="shop-physical-wrap">
-        <div className="shop-physical-inner">
+
+      <section className="shop-books-wrap">
+        <section className="shop-content shop-books">
+          {/* HERO */}
           <section className="shop-hero">
             <h1 className="titulo-principal">{t?.title}</h1>
 
@@ -106,6 +108,54 @@ export default function ShopPage() {
             </p>
           </section>
 
+          {/* LIBROS */}
+          <h2 className="titulo-principal shop-books-title">
+            {t?.booksTitle || "Libros"}
+          </h2>
+
+          <p className="texto shop-books-subtitle">
+            {t?.booksSubtitle || "eBooks en PDF para ver online o descargar."}
+          </p>
+
+          {loadingBooks ? (
+            <div className="shop-loading">
+              <LoadingSpinner />
+
+              <p className="texto">{t?.loadingBooks || "Cargando libros..."}</p>
+            </div>
+          ) : books.length === 0 ? (
+            <div className="shop-empty">
+              <EmptyState
+                title={
+                  t?.booksEmptyTitle || "Todavía no hay libros disponibles"
+                }
+                subtitle={
+                  t?.booksEmptySubtitle ||
+                  "Próximamente habrá nuevos títulos disponibles. Revisá esta sección más adelante."
+                }
+              />
+            </div>
+          ) : (
+            <div className="shop-grid">
+              {books.map((b) => (
+                <ShopBookCard
+                  key={b._id}
+                  book={b}
+                  t={t}
+                  onAddToCart={handleAddBook}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      </section>
+
+      {/* =========================
+          🛍️ PRODUCTOS FÍSICOS
+         ========================= */}
+
+      <section className="shop-physical-wrap">
+        <div className="shop-physical-inner">
           <section className="shop-content shop-physical">
             {loading ? (
               <div className="shop-loading">
@@ -130,49 +180,6 @@ export default function ShopPage() {
             )}
           </section>
         </div>
-      </section>
-
-      {/* =========================
-          📚 Libros (eBooks) — SIN fondo
-         ========================= */}
-      <section className="shop-books-wrap">
-        <section className="shop-content shop-books">
-          <h2 className="titulo-principal shop-books-title">
-            {t?.booksTitle || "Libros"}
-          </h2>
-
-          <p className="texto shop-books-subtitle">
-            {t?.booksSubtitle || "eBooks en PDF para ver online o descargar."}
-          </p>
-
-          {loadingBooks ? (
-            <div className="shop-loading">
-              <LoadingSpinner />
-              <p className="texto">{t?.loadingBooks || "Cargando libros..."}</p>
-            </div>
-          ) : books.length === 0 ? (
-            <div className="shop-empty">
-              <EmptyState
-                title={t?.booksEmptyTitle || "Todavía no hay libros disponibles"}
-                subtitle={
-                  t?.booksEmptySubtitle ||
-                  "Próximamente habrá nuevos títulos disponibles. Revisá esta sección más adelante."
-                }
-              />
-            </div>
-          ) : (
-            <div className="shop-grid">
-              {books.map((b) => (
-                <ShopBookCard
-                  key={b._id}
-                  book={b}
-                  t={t}
-                  onAddToCart={handleAddBook}
-                />
-              ))}
-            </div>
-          )}
-        </section>
       </section>
     </main>
   );
