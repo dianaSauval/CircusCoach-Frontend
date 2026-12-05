@@ -9,7 +9,7 @@ export const loginUser = async (email, password) => {
 
 // 🔐 Registro
 export const registerUser = async (userData) => {
-  const res = await api.post("/users", userData);
+  const res = await api.post("/auth/register", userData);
   return res.data;
 };
 
@@ -36,5 +36,3 @@ export const getToken = () => {
 export const removeToken = () => {
   localStorage.removeItem("token");
 };
-
-

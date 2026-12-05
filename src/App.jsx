@@ -36,6 +36,7 @@ import LegalTermsPage from "./pages/LegalTermsPage";
 import ManagePhysicalProducts from "./pages/admin/ManagePhysicalProducts";
 import ShopPage from "./pages/ShopPage";
 import ManageBooks from "./pages/admin/ManageBooks";
+import ManageSales from "./pages/admin/ManageSales";
 import MyBookDetail from "./pages/MyBookDetail";
 import BookDetail from "./pages/BookDetail";
 import ConsultoriaPersonalPage from "./pages/ConsultoriaPersonalPage";
@@ -116,6 +117,7 @@ function App() {
               element={<ManagePhysicalProducts />}
             />
             <Route path="/admin/libros" element={<ManageBooks />} />
+            <Route path="/admin/ventas" element={<ManageSales />} />
             <Route
               path="/admin/solicitudes-coaching"
               element={<ManageCoachingRequests />}

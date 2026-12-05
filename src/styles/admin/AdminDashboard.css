@@ -8,7 +8,7 @@
   text-align: center;
 }
 
-.admin-dashboard h1{
+.admin-dashboard h1 {
   font-size: 2.8rem;
   margin-bottom: 3rem;
 }
@@ -61,6 +61,27 @@
 
 .admin-card-button:hover {
   background-color: #5cc8b2;
+}
+
+/* Tarjeta de historial de ventas */
+
+.admin-card--sales {
+  background-color: var(--color-azul-profundo);
+}
+
+.admin-card--sales h2,
+.admin-card--sales p {
+  color: var(--color-blanco);
+}
+
+.admin-card--sales a {
+  background-color: var(--color-menta);
+  color: var(--color-azul-profundo);
+  border-color: var(--color-menta);
+}
+
+.admin-card--sales a:hover {
+  background-color: var(--color-blanco);
 }
 
 /* 📱 Responsive */

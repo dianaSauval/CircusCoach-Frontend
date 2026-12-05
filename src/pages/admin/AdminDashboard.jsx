@@ -24,11 +24,25 @@ function AdminDashboard() {
         <h1 className="titulo-principal">Panel de Administración</h1>
 
         <div className="admin-sections">
+          {/* Historial de ventas */}
+          <div className="admin-card admin-card--sales">
+            <h2 className="titulo-principal">Historial de Ventas</h2>
+
+            <p className="texto">
+              Consultá las compras realizadas, la información de tus clientes,
+              los descuentos aplicados y el detalle de cada operación.
+            </p>
+
+            <Link to="/admin/ventas" className="boton-secundario">
+              Ver Ventas
+            </Link>
+          </div>
           {/* Coaching - Solicitudes */}
           <div className="admin-card admin-card--highlight">
             <h2 className="titulo-principal">Solicitudes de Coaching</h2>
             <p className="texto">
-              Revisá las solicitudes enviadas por clientes y aprobá o rechazá según tu agenda.
+              Revisá las solicitudes enviadas por clientes y aprobá o rechazá
+              según tu agenda.
             </p>
             <Link to="/admin/solicitudes-coaching" className="boton-secundario">
               Ver Solicitudes
@@ -39,7 +53,8 @@ function AdminDashboard() {
           <div className="admin-card admin-card--highlight">
             <h2 className="titulo-principal">Ediciones RESET</h2>
             <p className="texto">
-              Creá nuevas fechas grupales de RESET y administrá cupos, precio y visibilidad.
+              Creá nuevas fechas grupales de RESET y administrá cupos, precio y
+              visibilidad.
             </p>
             <Link to="/admin/reset-ediciones" className="boton-secundario">
               Gestionar RESET
